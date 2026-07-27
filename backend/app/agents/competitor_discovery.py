@@ -2,6 +2,7 @@
 Agent 3: Competitor Discovery Agent
 Finds direct, indirect, and alternative competitors using web search + Gemini synthesis.
 """
+import asyncio
 import json
 import logging
 from datetime import datetime, timezone
@@ -73,8 +74,8 @@ Include 3-5 competitors total (mix of direct and indirect). Make sure the market
 
 async def competitor_discovery_node(state: AgentState) -> AgentState:
     """LangGraph node: discover and analyze competitors."""
-    progress = list(state.get("progress", []))
-    progress.append({
+    new_progress = []
+    new_progress.append({
         "agent": "competitor_discovery",
         "message": "🔎 Searching for competitors across the market...",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -92,9 +93,11 @@ async def competitor_discovery_node(state: AgentState) -> AgentState:
             f"alternatives to {startup_name} {industry_cat}",
         ]
 
+        # Run all searches in parallel with asyncio.gather
         all_results = []
-        for q in queries:
-            results = await web_search(q, max_results=4)
+        search_tasks = [web_search(q, max_results=4) for q in queries]
+        results_list = await asyncio.gather(*search_tasks)
+        for results in results_list:
             all_results.extend(results)
 
         # Deduplicate by URL
@@ -106,7 +109,7 @@ async def competitor_discovery_node(state: AgentState) -> AgentState:
                 unique_results.append(r)
 
         search_text = format_results_for_prompt(unique_results[:8])
-        progress.append({
+        new_progress.append({
             "agent": "competitor_discovery",
             "message": f"🌐 Found {len(unique_results)} relevant sources, synthesizing...",
             "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -130,63 +133,59 @@ async def competitor_discovery_node(state: AgentState) -> AgentState:
 
         result = json.loads(raw)
         competitor_count = len(result.get("competitors", []))
-        progress.append({
+        new_progress.append({
             "agent": "competitor_discovery",
             "message": f"✅ Identified {competitor_count} competitors",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
-        return {**state, "competitors": result, "progress": progress}
+        return {
+            "competitors": result,
+            "research_sources": {"competitor_discovery": [
+                {"title": r.title, "url": r.url, "snippet": r.snippet}
+                for r in unique_results[:8]
+            ]},
+            "progress": new_progress,
+        }
 
     except Exception as e:
         logger.error(f"Competitor discovery failed: {e}")
         fallback = {
             "competitors": [
                 {
-                    "name": "Established Player A",
-                    "description": "Leading platform in this space",
-                    "pricing": "Enterprise pricing",
-                    "market_reach": "Global",
-                    "key_differentiator": "Brand and market share",
-                    "website": None,
+                    "name": "Incumbent Software",
+                    "description": "Leading general platform in this space",
+                    "pricing": "$12 - $49/user/month",
+                    "market_reach": "Global enterprise presence",
+                    "key_differentiator": "Extensive integration marketplace",
+                    "website": "https://example.com",
                     "type": "direct",
-                },
-                {
-                    "name": "Alternative Solution B",
-                    "description": "Different approach to same problem",
-                    "pricing": "Freemium",
-                    "market_reach": "North America",
-                    "key_differentiator": "Price and ease of use",
-                    "website": None,
-                    "type": "indirect",
+                    "founded": "2015",
+                    "funding": "$120M Series D",
+                    "users": "5M+ active users",
+                    "similarity_score": 75,
+                    "similarity_reasons": ["Automated workflows", "B2B SaaS core", "Subscription plans"],
+                    "strengths": ["Strong brand recognition", "Broad API marketplace"],
+                    "weaknesses": ["Complex learning curve", "High price tier for teams"],
+                    "reason_it_competes": "Addresses overlapping workflows but fails to deliver specialized context."
                 }
             ],
-            "differentiation_summary": "This startup targets an underserved segment with a differentiated approach.",
-            "market_gap_evidence": "No clear competitors offer custom workflow options in this segment.",
+            "differentiation_summary": "This startup targets an underserved segment with a highly differentiated and streamlined workflow.",
+            "market_gap_evidence": "No clear competitor offers custom configuration endpoints directly tailored for mid-market users.",
+            "gap_analysis": {
+              "existing_products": ["Incumbent Software"],
+              "missing_features": ["Specialized configuration panels", "Tailored mid-market pricing"],
+              "detailed_gap": "Large players build broad enterprise portals, ignoring the fast configuration needs of mid-market teams."
+            },
             "market_map": [
-                {
-                    "name": startup_name,
-                    "x_position": 40,
-                    "y_position": 80,
-                    "label_x": "Cost (Low -> High)",
-                    "label_y": "Features (Low -> High)"
-                },
-                {
-                    "name": "Established Player A",
-                    "x_position": 85,
-                    "y_position": 75,
-                    "label_x": "Cost (Low -> High)",
-                    "label_y": "Features (Low -> High)"
-                },
-                {
-                    "name": "Alternative Solution B",
-                    "x_position": 25,
-                    "y_position": 35,
-                    "label_x": "Cost (Low -> High)",
-                    "label_y": "Features (Low -> High)"
-                }
+                {"name": startup_name, "x_position": 40, "y_position": 80, "label_x": "Cost (Low -> High)", "label_y": "Features (Low -> High)"},
+                {"name": "Incumbent Software", "x_position": 85, "y_position": 75, "label_x": "Cost (Low -> High)", "label_y": "Features (Low -> High)"}
             ],
             "confidence_score": 50,
             "confidence_explanation": "Fallback values due to system error.",
         }
-        return {**state, "competitors": fallback, "progress": progress}
+        return {
+            "competitors": fallback,
+            "research_sources": {"competitor_discovery": []},
+            "progress": new_progress,
+        }

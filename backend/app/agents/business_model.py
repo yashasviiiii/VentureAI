@@ -54,8 +54,8 @@ Respond ONLY with a valid JSON object (no markdown, no extra text):
 
 async def business_model_node(state: AgentState) -> AgentState:
     """LangGraph node: generate business model canvas."""
-    progress = list(state.get("progress", []))
-    progress.append({
+    new_progress = []
+    new_progress.append({
         "agent": "business_model",
         "message": "💼 Analyzing business model and revenue strategy...",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -81,13 +81,13 @@ async def business_model_node(state: AgentState) -> AgentState:
         raw = raw.strip()
 
         result = json.loads(raw)
-        progress.append({
+        new_progress.append({
             "agent": "business_model",
             "message": f"✅ Business model: {result.get('monetization_type', 'Unknown')} / {result.get('business_type', '')}",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
-        return {**state, "business_model": result, "progress": progress}
+        return {"business_model": result, "progress": new_progress}
 
     except Exception as e:
         logger.error(f"Business model agent failed: {e}")
@@ -111,4 +111,4 @@ async def business_model_node(state: AgentState) -> AgentState:
             "confidence_score": 50,
             "confidence_explanation": "Fallback values due to system error.",
         }
-        return {**state, "business_model": fallback, "progress": progress}
+        return {"business_model": fallback, "progress": new_progress}

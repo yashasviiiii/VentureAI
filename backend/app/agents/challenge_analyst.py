@@ -58,8 +58,8 @@ Respond ONLY with valid JSON (no markdown):
 
 async def challenge_node(state: AgentState) -> AgentState:
     """LangGraph node: analyze startup failure modes and critical risks."""
-    progress = list(state.get("progress", []))
-    progress.append({
+    new_progress = []
+    new_progress.append({
         "agent": "challenge_analyst",
         "message": "🔥 Challenging startup assumptions and analyzing risks...",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -97,13 +97,13 @@ async def challenge_node(state: AgentState) -> AgentState:
         raw = raw.strip()
 
         result = json.loads(raw)
-        progress.append({
+        new_progress.append({
             "agent": "challenge_analyst",
             "message": "✅ Adversarial risk analysis complete",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
-        return {**state, "challenges": result, "progress": progress}
+        return {"challenges": result, "progress": new_progress}
 
     except Exception as e:
         logger.error(f"Challenge analyst failed: {e}")
@@ -129,4 +129,4 @@ async def challenge_node(state: AgentState) -> AgentState:
                 "High dependency on third-party APIs with volatile pricing models"
             ]
         }
-        return {**state, "challenges": fallback, "progress": progress}
+        return {"challenges": fallback, "progress": new_progress}

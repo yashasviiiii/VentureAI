@@ -1,0 +1,92 @@
+[
+  {
+    "name": "AI Hiring Tool",
+    "total_time_s": 221.8,
+    "num_progress_events": 6,
+    "competitors_found": 1,
+    "health_score": 65,
+    "swot_items": 8,
+    "pitch_slides": 7,
+    "roadmap_phases": 3,
+    "tam": "$50B global market opportunity",
+    "investment_rec": "Hold",
+    "agents_fired": 6,
+    "progress_events": [
+      {
+        "agent": "idea_prep",
+        "message": "\ud83d\udca1 Processing startup idea...",
+        "elapsed_s": 36.97
+      },
+      {
+        "agent": "industry_classifier",
+        "message": "\ud83d\udd0d Classifying industry and market segment...",
+        "elapsed_s": 72.29
+      },
+      {
+        "agent": "market_opportunity",
+        "message": "\ud83d\udcc8 Analyzing market research data...",
+        "elapsed_s": 112.03
+      },
+      {
+        "agent": "swot",
+        "message": "\u26a1 Running SWOT analysis...",
+        "elapsed_s": 149.23
+      },
+      {
+        "agent": "investor",
+        "message": "\ud83d\udcb0 Writing investor analysis and thesis...",
+        "elapsed_s": 185.15
+      },
+      {
+        "agent": "score_calculator",
+        "message": "\ud83c\udfc6 Computing startup health score...",
+        "elapsed_s": 221.78
+      }
+    ]
+  },
+  {
+    "name": "Micro SaaS Analytics",
+    "total_time_s": 221.2,
+    "num_progress_events": 6,
+    "competitors_found": 1,
+    "health_score": 65,
+    "swot_items": 8,
+    "pitch_slides": 7,
+    "roadmap_phases": 3,
+    "tam": "$50B global market opportunity",
+    "investment_rec": "Hold",
+    "agents_fired": 6,
+    "progress_events": [
+      {
+        "agent": "idea_prep",
+        "message": "\ud83d\udca1 Processing startup idea...",
+        "elapsed_s": 36.49
+      },
+      {
+        "agent": "industry_classifier",
+        "message": "\ud83d\udd0d Classifying industry and market segment...",
+        "elapsed_s": 72.33
+      },
+      {
+        "agent": "market_opportunity",
+        "message": "\ud83d\udcc8 Analyzing market research data...",
+        "elapsed_s": 113.33
+      },
+      {
+        "agent": "swot",
+        "message": "\u26a1 Running SWOT analysis...",
+        "elapsed_s": 148.62
+      },
+      {
+        "agent": "investor",
+        "message": "\ud83d\udcb0 Writing investor analysis and thesis...",
+        "elapsed_s": 184.86
+      },
+      {
+        "agent": "score_calculator",
+        "message": "\ud83c\udfc6 Computing startup health score...",
+        "elapsed_s": 221.22
+      }
+    ]
+  }
+]

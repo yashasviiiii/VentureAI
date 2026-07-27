@@ -75,8 +75,8 @@ Respond ONLY with valid JSON (no markdown):
 
 async def investor_node(state: AgentState) -> AgentState:
     """LangGraph node: generate investor analysis and memo."""
-    progress = list(state.get("progress", []))
-    progress.append({
+    new_progress = []
+    new_progress.append({
         "agent": "investor",
         "message": "💰 Writing investor analysis and thesis...",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -121,13 +121,13 @@ async def investor_node(state: AgentState) -> AgentState:
         raw = raw.strip()
 
         result = json.loads(raw)
-        progress.append({
+        new_progress.append({
             "agent": "investor",
             "message": f"✅ Investor memo complete — Recommendation: {result.get('recommendation', 'N/A')}",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
-        return {**state, "investor": result, "progress": progress}
+        return {"investor": result, "progress": new_progress}
 
     except Exception as e:
         logger.error(f"Investor agent failed: {e}")
@@ -149,4 +149,4 @@ async def investor_node(state: AgentState) -> AgentState:
             "confidence_score": 50,
             "confidence_explanation": "Fallback values due to system error.",
         }
-        return {**state, "investor": fallback, "progress": progress}
+        return {"investor": fallback, "progress": new_progress}

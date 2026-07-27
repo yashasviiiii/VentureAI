@@ -1,6 +1,33 @@
 """
 LangGraph multi-agent pipeline orchestration.
 Defines the full agent graph for startup analysis.
+
+Execution DAG (3 parallel waves):
+
+  START → [crawl | prepare_idea] → industry_classifier
+                                          │
+               ┌──────────────────────────┼───────────────────────┐
+               │                          │                       │
+         business_model      competitor_discovery      market_opportunity
+               │                          │                       │
+               └──────────────────────────┼───────────────────────┘
+                                          │ (join — swot waits for all 3)
+                                        swot
+                                          │
+                             ┌────────────┴────────────┐
+                             │                         │
+                          investor           challenge_analyst
+                             │
+                    ┌────────┴────────┐
+                    │                 │
+              score_calculator  report_generator
+                    │                 │                │ (challenge_analyst)
+                    └────────┬─────────┘               │
+                             │                         │
+                        final_merge ←──────────────────┘
+                             │
+                            END
+
 Compatible with langgraph>=1.0 and langchain-google-genai>=4.0
 """
 import logging
@@ -31,10 +58,10 @@ _llm = ChatGoogleGenerativeAI(
 
 async def crawl_node(state: AgentState) -> AgentState:
     """Crawl the provided URL and extract content."""
-    progress = list(state.get("progress", []))
     url = state.get("input_url", "")
+    new_progress = []
 
-    progress.append({
+    new_progress.append({
         "agent": "crawler",
         "message": f"🌐 Crawling {url}...",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -65,49 +92,46 @@ Write only the description, no headers or labels."""
             desc_response = await _llm.ainvoke(synthesis_prompt)
             company_description = desc_response.content.strip()
 
-            progress.append({
+            new_progress.append({
                 "agent": "crawler",
                 "message": f"✅ Successfully crawled and analyzed {result.title or url}",
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             })
 
             return {
-                **state,
                 "crawled_content": crawled_content,
                 "company_description": company_description,
                 "startup_name": state.get("startup_name") or result.title.split("|")[0].strip(),
-                "progress": progress,
+                "progress": new_progress,
             }
         else:
-            progress.append({
+            new_progress.append({
                 "agent": "crawler",
                 "message": f"⚠️ Crawl failed: {result.error}. Proceeding with URL only.",
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             })
             return {
-                **state,
                 "crawled_content": f"URL: {url} (crawl failed: {result.error})",
                 "company_description": f"Company at {url}",
-                "progress": progress,
+                "progress": new_progress,
             }
     except Exception as e:
         logger.error(f"Crawl node failed: {e}")
         return {
-            **state,
             "crawled_content": f"URL: {url}",
             "company_description": f"Company at {url}",
-            "progress": progress,
+            "progress": new_progress,
             "error": str(e),
         }
 
 
 async def prepare_idea_node(state: AgentState) -> AgentState:
     """Prepare and enrich the startup idea description."""
-    progress = list(state.get("progress", []))
     idea = state.get("input_idea", "")
     name = state.get("startup_name")
+    new_progress = []
 
-    progress.append({
+    new_progress.append({
         "agent": "idea_prep",
         "message": "💡 Processing startup idea...",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -129,20 +153,29 @@ Write only the expanded description."""
         response = await _llm.ainvoke(enrichment_prompt)
         enriched = response.content.strip()
 
-        progress.append({
+        new_progress.append({
             "agent": "idea_prep",
             "message": "✅ Idea analysis ready, starting agent pipeline...",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
         return {
-            **state,
             "company_description": enriched,
-            "progress": progress,
+            "progress": new_progress,
         }
     except Exception as e:
         logger.error(f"Idea prep failed: {e}")
-        return {**state, "company_description": idea, "progress": progress}
+        return {"company_description": idea, "progress": new_progress}
+
+
+async def final_merge_node(state: AgentState) -> AgentState:
+    """
+    Synchronization join point.
+    Waits for challenge_analyst, score_calculator, and report_generator
+    to all complete before passing the fully assembled state to END.
+    No logic needed — LangGraph merges all branch states automatically.
+    """
+    return {}
 
 
 def route_by_mode(state: AgentState) -> str:
@@ -151,12 +184,17 @@ def route_by_mode(state: AgentState) -> str:
 
 
 def build_graph() -> StateGraph:
-    """Build and compile the LangGraph agent pipeline.
-    Compatible with LangGraph >= 1.0 (uses START node for conditional entry).
+    """
+    Build and compile the LangGraph agent pipeline with parallel execution.
+
+    Wave 1 (parallel): business_model, competitor_discovery, market_opportunity
+    Wave 2 (parallel): investor, challenge_analyst
+    Wave 3 (parallel): score_calculator, report_generator
+    Join:              final_merge waits for all Wave 3 + challenge_analyst
     """
     graph = StateGraph(AgentState)
 
-    # Add all nodes
+    # --- Register all nodes ---
     graph.add_node("crawl", crawl_node)
     graph.add_node("prepare_idea", prepare_idea_node)
     graph.add_node("industry_classifier", industry_classifier_node)
@@ -168,9 +206,9 @@ def build_graph() -> StateGraph:
     graph.add_node("challenge_analyst", challenge_node)
     graph.add_node("score_calculator", score_calculator_node)
     graph.add_node("report_generator", report_generator_node)
+    graph.add_node("final_merge", final_merge_node)
 
-    # LangGraph 1.x: use add_conditional_edges from START instead of
-    # the removed set_conditional_entry_point()
+    # --- Entry routing ---
     graph.add_conditional_edges(
         START,
         route_by_mode,
@@ -180,18 +218,36 @@ def build_graph() -> StateGraph:
         }
     )
 
-    # Linear pipeline after routing
+    # --- Linear: input → industry_classifier ---
     graph.add_edge("crawl", "industry_classifier")
     graph.add_edge("prepare_idea", "industry_classifier")
+
+    # --- Wave 1 fan-out: industry_classifier → 3 parallel agents ---
     graph.add_edge("industry_classifier", "business_model")
-    graph.add_edge("business_model", "competitor_discovery")
-    graph.add_edge("competitor_discovery", "market_opportunity")
+    graph.add_edge("industry_classifier", "competitor_discovery")
+    graph.add_edge("industry_classifier", "market_opportunity")
+
+    # --- Wave 1 fan-in: all 3 must complete before swot ---
+    # LangGraph waits for ALL incoming edges before executing swot
+    graph.add_edge("business_model", "swot")
+    graph.add_edge("competitor_discovery", "swot")
     graph.add_edge("market_opportunity", "swot")
+
+    # --- Wave 2 fan-out: swot → investor + challenge_analyst in parallel ---
+    # challenge_analyst only needs swot/competitors/business_model — NOT investor
     graph.add_edge("swot", "investor")
-    graph.add_edge("investor", "challenge_analyst")
-    graph.add_edge("challenge_analyst", "score_calculator")
-    graph.add_edge("score_calculator", "report_generator")
-    graph.add_edge("report_generator", END)
+    graph.add_edge("swot", "challenge_analyst")
+
+    # --- Wave 3 fan-out: investor → score_calculator + report_generator in parallel ---
+    # Both need investor output; neither needs challenge_analyst output
+    graph.add_edge("investor", "score_calculator")
+    graph.add_edge("investor", "report_generator")
+
+    # --- Final join: wait for all 3 terminal branches ---
+    graph.add_edge("challenge_analyst", "final_merge")
+    graph.add_edge("score_calculator", "final_merge")
+    graph.add_edge("report_generator", "final_merge")
+    graph.add_edge("final_merge", END)
 
     return graph.compile()
 

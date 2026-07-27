@@ -119,8 +119,8 @@ WEIGHTS = {
 
 async def score_calculator_node(state: AgentState) -> AgentState:
     """LangGraph node: calculate startup health score."""
-    progress = list(state.get("progress", []))
-    progress.append({
+    new_progress = []
+    new_progress.append({
         "agent": "score_calculator",
         "message": "🏆 Computing startup health score...",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -166,72 +166,60 @@ async def score_calculator_node(state: AgentState) -> AgentState:
         )
         scores["overall_score"] = round(overall)
 
-        progress.append({
+        new_progress.append({
             "agent": "score_calculator",
             "message": f"✅ Health score: {scores['overall_score']}/100",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
-        return {**state, "health_score": scores, "progress": progress}
+        return {"health_score": scores, "progress": new_progress}
 
     except Exception as e:
         logger.error(f"Score calculator failed: {e}")
         fallback = {
             "market": {
-                "score": 65,
-                "reason": "Growing vertical with substantial TAM.",
+                "score": 65, "reason": "Growing vertical with substantial TAM.",
                 "evidence": "Market size estimate exceeds $10B.",
                 "pros": ["Large addressable audience", "Fast adoption curve"],
                 "cons": ["High competition in core segments"],
-                "confidence_score": 60,
-                "confidence_explanation": "Based on broad industry benchmark data."
+                "confidence_score": 60, "confidence_explanation": "Based on broad industry benchmark data."
             },
             "competition": {
-                "score": 55,
-                "reason": "Moderate competitive pressure with established incumbents.",
+                "score": 55, "reason": "Moderate competitive pressure with established incumbents.",
                 "evidence": "Several similar scale products discovered in directories.",
                 "pros": ["Validated customer demand"],
                 "cons": ["Potential margin compression"],
-                "confidence_score": 50,
-                "confidence_explanation": "Estimated without deep competitor financial data."
+                "confidence_score": 50, "confidence_explanation": "Estimated without deep competitor financial data."
             },
             "innovation": {
-                "score": 70,
-                "reason": "Modern feature set leveraging automation workflows.",
+                "score": 70, "reason": "Modern feature set leveraging automation workflows.",
                 "evidence": "Differentiated customization approach.",
                 "pros": ["Proprietary matching rules", "Excellent usability"],
                 "cons": ["Relies on third party core APIs"],
-                "confidence_score": 70,
-                "confidence_explanation": "Assessed relative to standard SaaS workflows."
+                "confidence_score": 70, "confidence_explanation": "Assessed relative to standard SaaS workflows."
             },
             "scalability": {
-                "score": 72,
-                "reason": "Cloud architecture with minimal per-customer marginal cost.",
+                "score": 72, "reason": "Cloud architecture with minimal per-customer marginal cost.",
                 "evidence": "SaaS business model Canvas analysis.",
                 "pros": ["Low distribution overhead", "High gross margins"],
                 "cons": ["Server and API operational costs"],
-                "confidence_score": 65,
-                "confidence_explanation": "Modeled using standard B2B benchmarks."
+                "confidence_score": 65, "confidence_explanation": "Modeled using standard B2B benchmarks."
             },
             "monetization": {
-                "score": 60,
-                "reason": "Standard freemium tiering strategy.",
+                "score": 60, "reason": "Standard freemium tiering strategy.",
                 "evidence": "Freemium pricing strategy identified.",
                 "pros": ["Low barrier to user onboarding"],
                 "cons": ["Low initial premium conversion rate"],
-                "confidence_score": 60,
-                "confidence_explanation": "Standardized SaaS conversion rates assumed."
+                "confidence_score": 60, "confidence_explanation": "Standardized SaaS conversion rates assumed."
             },
             "execution_complexity": {
-                "score": 58,
-                "reason": "Requires initial integrations and browser crawler components.",
+                "score": 58, "reason": "Requires initial integrations and browser crawler components.",
                 "evidence": "Playwright dependencies and agent setups required.",
                 "pros": ["Clear operational roadmap"],
                 "cons": ["High maintenance for scrapers/connectors"],
-                "confidence_score": 70,
-                "confidence_explanation": "Engineering scope is well defined."
+                "confidence_score": 70, "confidence_explanation": "Engineering scope is well defined."
             },
             "overall_score": 65,
             "summary": "This startup shows solid fundamentals with good market timing and innovation potential.",
         }
-        return {**state, "health_score": fallback, "progress": progress}
+        return {"health_score": fallback, "progress": new_progress}

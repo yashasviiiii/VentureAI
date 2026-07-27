@@ -46,8 +46,8 @@ Respond ONLY with a valid JSON object in this exact format (no markdown, no extr
 
 async def industry_classifier_node(state: AgentState) -> AgentState:
     """LangGraph node: classify startup industry."""
-    progress = list(state.get("progress", []))
-    progress.append({
+    new_progress = []
+    new_progress.append({
         "agent": "industry_classifier",
         "message": "🔍 Classifying industry and market segment...",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -55,7 +55,8 @@ async def industry_classifier_node(state: AgentState) -> AgentState:
 
     description = state.get("company_description") or state.get("input_idea") or ""
     if not description:
-        progress.append({"agent": "industry_classifier", "message": "⚠️ No description available, using URL data"})
+        new_progress.append({"agent": "industry_classifier", "message": "⚠️ No description available, using URL data",
+                             "timestamp": datetime.now(timezone.utc).isoformat()})
         description = state.get("crawled_content", "")[:3000]
 
     try:
@@ -74,13 +75,13 @@ async def industry_classifier_node(state: AgentState) -> AgentState:
         raw = raw.strip()
 
         result = json.loads(raw)
-        progress.append({
+        new_progress.append({
             "agent": "industry_classifier",
             "message": f"✅ Industry identified: {result.get('category', 'Unknown')}",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
-        return {**state, "industry": result, "progress": progress}
+        return {"industry": result, "progress": new_progress}
 
     except Exception as e:
         logger.error(f"Industry classifier failed: {e}")
@@ -92,4 +93,4 @@ async def industry_classifier_node(state: AgentState) -> AgentState:
             "confidence_score": 50,
             "confidence_explanation": "Fallback values due to system error.",
         }
-        return {**state, "industry": fallback, "progress": progress, "error": str(e)}
+        return {"industry": fallback, "progress": new_progress, "error": str(e)}

@@ -82,8 +82,8 @@ Respond ONLY with valid JSON (no markdown):
 
 async def swot_node(state: AgentState) -> AgentState:
     """LangGraph node: generate SWOT analysis."""
-    progress = list(state.get("progress", []))
-    progress.append({
+    new_progress = []
+    new_progress.append({
         "agent": "swot",
         "message": "⚡ Running SWOT analysis...",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -115,7 +115,6 @@ async def swot_node(state: AgentState) -> AgentState:
         response = await _llm.ainvoke(prompt)
         raw = response.content.strip()
 
-        # Strip markdown if present
         if raw.startswith("```"):
             raw = raw.split("```")[1]
             if raw.startswith("json"):
@@ -123,13 +122,13 @@ async def swot_node(state: AgentState) -> AgentState:
         raw = raw.strip()
 
         result = json.loads(raw)
-        progress.append({
+        new_progress.append({
             "agent": "swot",
             "message": "✅ SWOT analysis complete",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
-        return {**state, "swot": result, "progress": progress}
+        return {"swot": result, "progress": new_progress}
 
     except Exception as e:
         logger.error(f"SWOT agent failed: {e}")
@@ -153,4 +152,4 @@ async def swot_node(state: AgentState) -> AgentState:
             "confidence_score": 50,
             "confidence_explanation": "Fallback values due to system error.",
         }
-        return {**state, "swot": fallback, "progress": progress}
+        return {"swot": fallback, "progress": new_progress}

@@ -190,8 +190,8 @@ async def generate_founder_feedback(state: AgentState) -> dict:
 
 async def report_generator_node(state: AgentState) -> AgentState:
     """LangGraph node: generate pitch deck, roadmap, and founder feedback."""
-    progress = list(state.get("progress", []))
-    progress.append({
+    new_progress = []
+    new_progress.append({
         "agent": "report_generator",
         "message": "📝 Generating pitch deck and founder roadmap...",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -211,18 +211,17 @@ async def report_generator_node(state: AgentState) -> AgentState:
 
         roadmap = roadmap_data.get("roadmap", [])
 
-        progress.append({
+        new_progress.append({
             "agent": "report_generator",
             "message": "✅ Report generation complete — all sections ready",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
         return {
-            **state,
             "pitch_deck": pitch_deck,
             "roadmap": roadmap,
             "founder_feedback": founder_feedback,
-            "progress": progress,
+            "progress": new_progress,
         }
 
     except Exception as e:
@@ -251,9 +250,8 @@ async def report_generator_node(state: AgentState) -> AgentState:
             {"phase": "1-year", "title": "Scale", "tasks": ["1000 customers", "Raise seed round", "Hire team", "Expand features", "International expansion"]},
         ]
         return {
-            **state,
             "pitch_deck": fallback_deck,
             "roadmap": fallback_roadmap,
             "founder_feedback": fallback_feedback,
-            "progress": progress,
+            "progress": new_progress,
         }

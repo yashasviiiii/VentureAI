@@ -2,6 +2,7 @@
 Agent 4: Market Opportunity Agent
 Generates TAM/SAM/SOM estimates, market trends, and growth data.
 """
+import asyncio
 import json
 import logging
 from datetime import datetime, timezone
@@ -82,8 +83,8 @@ Be specific with numbers. Use realistic estimates based on industry data.
 
 async def market_opportunity_node(state: AgentState) -> AgentState:
     """LangGraph node: generate market opportunity analysis."""
-    progress = list(state.get("progress", []))
-    progress.append({
+    new_progress = []
+    new_progress.append({
         "agent": "market_opportunity",
         "message": "📊 Researching market size and growth trends...",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -101,13 +102,23 @@ async def market_opportunity_node(state: AgentState) -> AgentState:
             f"{segment} market growth rate CAGR forecast",
         ]
 
+        # Run all market research searches in parallel
         all_results = []
-        for q in queries:
-            results = await web_search(q, max_results=4)
+        search_tasks = [web_search(q, max_results=4) for q in queries]
+        results_list = await asyncio.gather(*search_tasks)
+        for results in results_list:
             all_results.extend(results)
 
-        search_text = format_results_for_prompt(all_results[:6])
-        progress.append({
+        # Deduplicate by URL
+        seen = set()
+        unique_results = []
+        for r in all_results:
+            if r.url not in seen:
+                seen.add(r.url)
+                unique_results.append(r)
+
+        search_text = format_results_for_prompt(unique_results[:6])
+        new_progress.append({
             "agent": "market_opportunity",
             "message": "📈 Analyzing market research data...",
             "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -130,13 +141,20 @@ async def market_opportunity_node(state: AgentState) -> AgentState:
         raw = raw.strip()
 
         result = json.loads(raw)
-        progress.append({
+        new_progress.append({
             "agent": "market_opportunity",
             "message": f"✅ Market sized: TAM {result.get('tam', {}).get('value', 'N/A')}, Growth {result.get('growth_rate', {}).get('value', 'N/A')}",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
-        return {**state, "market": result, "progress": progress}
+        return {
+            "market": result,
+            "research_sources": {"market_opportunity": [
+                {"title": r.title, "url": r.url, "snippet": r.snippet}
+                for r in unique_results[:6]
+            ]},
+            "progress": new_progress,
+        }
 
     except Exception as e:
         logger.error(f"Market opportunity agent failed: {e}")
@@ -180,4 +198,8 @@ async def market_opportunity_node(state: AgentState) -> AgentState:
             "confidence_score": 50,
             "confidence_explanation": "Fallback values due to system error.",
         }
-        return {**state, "market": fallback, "progress": progress}
+        return {
+            "market": fallback,
+            "research_sources": {"market_opportunity": []},
+            "progress": new_progress,
+        }
