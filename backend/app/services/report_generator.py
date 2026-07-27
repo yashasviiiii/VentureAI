@@ -124,13 +124,15 @@ async def generate_pitch_deck(state: AgentState) -> dict:
     business_model = state.get("business_model", {})
     investor = state.get("investor", {})
 
+    def _m(field): return field.get("value", str(field)) if isinstance(field, dict) else str(field)
+
     prompt = PITCH_DECK_PROMPT.format(
         description=description[:2000],
         name=state.get("startup_name") or "the startup",
         industry=industry.get("category", "Technology"),
-        tam=market.get("tam", "Large market"),
-        sam=market.get("sam", "Serviceable market"),
-        growth_rate=market.get("growth_rate", "Fast growing"),
+        tam=_m(market.get("tam", "Large market")),
+        sam=_m(market.get("sam", "Serviceable market")),
+        growth_rate=_m(market.get("growth_rate", "Fast growing")),
         business_type=business_model.get("business_type", "B2B"),
         monetization=business_model.get("monetization_type", "Subscription"),
         thesis=investor.get("investment_thesis", "Strong market opportunity")[:500],

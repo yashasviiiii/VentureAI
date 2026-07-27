@@ -14,6 +14,194 @@ import AnalysisProgress from "@/components/AnalysisProgress";
 
 type TabType = "summary" | "business" | "market" | "swot" | "investor" | "founder" | "pitch";
 
+function MarketMetricCard({
+  title,
+  metric,
+  accentColor,
+  icon,
+}: {
+  title: string;
+  metric: any;
+  accentColor: string;
+  icon: string;
+}) {
+  const value = typeof metric === "string" ? metric : metric?.value || "N/A";
+  const sourceName = typeof metric === "object" ? metric?.source_name : null;
+  const sourceUrl = typeof metric === "object" ? metric?.source_url : null;
+  const sourceReport = typeof metric === "object" ? metric?.source_report : null;
+  const extract = typeof metric === "object" ? metric?.extract : null;
+  const reasoning = typeof metric === "object" ? metric?.reasoning : null;
+  const confidence = typeof metric === "object" ? metric?.confidence_score : null;
+
+  return (
+    <div className="glass-card" style={{ padding: "24px", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "16px", minHeight: "200px" }}>
+      <div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>{title}</span>
+          <span style={{ fontSize: "18px" }}>{icon}</span>
+        </div>
+        <p style={{ fontSize: "22px", fontWeight: 800, color: accentColor, marginTop: "8px", fontFamily: "'Space Grotesk', sans-serif", lineHeight: 1.2 }}>
+          {value}
+        </p>
+        {/* Confidence bar */}
+        {confidence !== undefined && confidence !== null && (
+          <div style={{ marginTop: "10px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+              <span style={{ fontSize: "9px", color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em" }}>Data confidence</span>
+              <span style={{ fontSize: "10px", fontWeight: 700, color: confidence >= 75 ? "var(--accent-emerald)" : "var(--accent-amber)" }}>{confidence}%</span>
+            </div>
+            <div style={{ height: "3px", background: "rgba(255,255,255,0.06)", borderRadius: "100px", overflow: "hidden" }}>
+              <div style={{
+                height: "100%",
+                width: `${confidence}%`,
+                background: confidence >= 75 ? "linear-gradient(90deg, #059669, #10b981)" : "linear-gradient(90deg, #d97706, #f59e0b)",
+                borderRadius: "100px",
+                transition: "width 1.2s cubic-bezier(0.4,0,0.2,1)"
+              }} />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {(sourceName || sourceReport || extract || reasoning) && (
+        <div style={{ fontSize: "11px", borderTop: "1px solid var(--border)", paddingTop: "12px", display: "flex", flexDirection: "column", gap: "6px" }}>
+          {sourceName && (
+            <div style={{ color: "var(--text-secondary)", fontWeight: 600 }}>
+              <span style={{ marginRight: "4px" }}>{icon}</span>
+              <span>Source: </span>
+              {sourceUrl ? (
+                <a
+                  href={sourceUrl.startsWith("http") ? sourceUrl : `https://${sourceUrl}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "var(--accent-blue)", textDecoration: "none" }}
+                  onMouseEnter={e => (e.target as HTMLElement).style.textDecoration = "underline"}
+                  onMouseLeave={e => (e.target as HTMLElement).style.textDecoration = "none"}
+                >
+                  {sourceName} ↗
+                </a>
+              ) : (
+                sourceName
+              )}
+            </div>
+          )}
+          
+          {sourceReport && (
+            <div style={{ color: "var(--text-secondary)" }}>
+              <span style={{ fontWeight: 600 }}>Report: </span>
+              <span style={{ color: "var(--text-primary)" }}>{sourceReport}</span>
+            </div>
+          )}
+
+          {extract && (
+            <div style={{
+              background: "rgba(255, 255, 255, 0.02)",
+              border: "1px solid rgba(255, 255, 255, 0.05)",
+              borderRadius: "6px",
+              padding: "8px 10px",
+              color: "var(--text-secondary)",
+              lineHeight: "1.4",
+              fontStyle: "italic"
+            }}>
+              "{extract}"
+            </div>
+          )}
+
+          {reasoning && (
+            <p style={{ color: "var(--text-muted)", margin: 0, lineHeight: "1.4" }}>
+              {reasoning}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MarketEvidencePanel({ sources }: { sources: any[] }) {
+  const [showSources, setShowSources] = useState(false);
+  return (
+    <div className="glass-card" style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: "12px" }}>
+      <div
+        onClick={() => setShowSources(!showSources)}
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          cursor: "pointer",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <span style={{ fontSize: "16px" }}>📋</span>
+          <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-primary)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+            Evidence Used for Market Sizing & Trends ({sources.length})
+          </span>
+        </div>
+        <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+          {showSources ? "Hide Sources ▲" : "Show Sources ▼"}
+        </span>
+      </div>
+
+      {showSources && (
+        <div style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+          gap: "12px",
+          marginTop: "8px",
+          animation: "fadeIn 0.25s ease-out",
+        }}>
+          {sources.map((source, i) => (
+            <div
+              key={i}
+              style={{
+                background: "rgba(255, 255, 255, 0.02)",
+                border: "1px solid var(--border)",
+                borderRadius: "10px",
+                padding: "12px 14px",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                gap: "8px",
+              }}
+            >
+              <div>
+                <h4 style={{ fontSize: "12px", fontWeight: 700, margin: 0, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 1, WebkitBoxOrient: "vertical" }}>
+                  {source.title}
+                </h4>
+                <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: "4px 0 0 0", overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", lineHeight: "1.4" }}>
+                  {source.snippet}
+                </p>
+              </div>
+              {source.url && (
+                <a
+                  href={source.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    fontSize: "11px",
+                    color: "var(--accent-blue)",
+                    textDecoration: "none",
+                    fontWeight: 600,
+                    alignSelf: "flex-start",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    maxWidth: "100%",
+                    whiteSpace: "nowrap",
+                  }}
+                  onMouseEnter={e => (e.currentTarget.style.textDecoration = "underline")}
+                  onMouseLeave={e => (e.currentTarget.style.textDecoration = "none")}
+                >
+                  {source.url.replace(/^https?:\/\/(www\.)?/, "")} ↗
+                </a>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AnalysisPage() {
   const router = useRouter();
   const params = useParams();
@@ -137,6 +325,14 @@ export default function AnalysisPage() {
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <button className="btn-ghost" onClick={handleGoBack} style={{ padding: "8px 12px" }}>
             ← Back
+          </button>
+          <button
+            className="btn-ghost"
+            onClick={() => router.push("/history")}
+            id="results-history-btn"
+            style={{ padding: "8px 14px", display: "flex", alignItems: "center", gap: "6px", fontSize: "13px" }}
+          >
+            <span>🗂️</span><span>History</span>
           </button>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
@@ -356,30 +552,30 @@ export default function AnalysisPage() {
           <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
             {/* TAM/SAM/SOM boxes */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "20px" }} className="grid-4">
-              <div className="glass-card" style={{ padding: "24px", position: "relative" }}>
-                <span style={{ fontSize: "12px", color: "var(--text-muted)", fontWeight: 500 }}>TAM (Total Market)</span>
-                <p style={{ fontSize: "28px", fontWeight: 800, color: "var(--accent-blue)", marginTop: "4px", fontFamily: "'Space Grotesk', sans-serif" }}>
-                  {report.market?.tam || "N/A"}
-                </p>
-              </div>
-              <div className="glass-card" style={{ padding: "24px" }}>
-                <span style={{ fontSize: "12px", color: "var(--text-muted)", fontWeight: 500 }}>SAM (Serviceable Market)</span>
-                <p style={{ fontSize: "28px", fontWeight: 800, color: "var(--accent-purple)", marginTop: "4px", fontFamily: "'Space Grotesk', sans-serif" }}>
-                  {report.market?.sam || "N/A"}
-                </p>
-              </div>
-              <div className="glass-card" style={{ padding: "24px" }}>
-                <span style={{ fontSize: "12px", color: "var(--text-muted)", fontWeight: 500 }}>SOM (Share of Market)</span>
-                <p style={{ fontSize: "28px", fontWeight: 800, color: "var(--accent-cyan)", marginTop: "4px", fontFamily: "'Space Grotesk', sans-serif" }}>
-                  {report.market?.som || "N/A"}
-                </p>
-              </div>
-              <div className="glass-card" style={{ padding: "24px" }}>
-                <span style={{ fontSize: "12px", color: "var(--text-muted)", fontWeight: 500 }}>Market Growth Rate</span>
-                <p style={{ fontSize: "28px", fontWeight: 800, color: "var(--accent-emerald)", marginTop: "4px", fontFamily: "'Space Grotesk', sans-serif" }}>
-                  {report.market?.growth_rate || "N/A"}
-                </p>
-              </div>
+              <MarketMetricCard
+                title="TAM (Total Market)"
+                metric={report.market?.tam}
+                accentColor="var(--accent-blue)"
+                icon="📊"
+              />
+              <MarketMetricCard
+                title="SAM (Serviceable Market)"
+                metric={report.market?.sam}
+                accentColor="var(--accent-purple)"
+                icon="🎯"
+              />
+              <MarketMetricCard
+                title="SOM (Share of Market)"
+                metric={report.market?.som}
+                accentColor="var(--accent-cyan)"
+                icon="📈"
+              />
+              <MarketMetricCard
+                title="Market Growth Rate"
+                metric={report.market?.growth_rate}
+                accentColor="var(--accent-emerald)"
+                icon="🚀"
+              />
             </div>
 
             {/* Trends and drivers */}
@@ -414,7 +610,17 @@ export default function AnalysisPage() {
             </div>
 
             {/* Competitor matrix */}
-            {report.competitors && <CompetitorMatrix competitors={report.competitors} />}
+            {report.competitors != null && (
+              <CompetitorMatrix
+                competitors={report.competitors}
+                researchSources={report.research_sources?.competitor_discovery}
+              />
+            )}
+
+            {/* Market Evidence panel */}
+            {report.research_sources?.market_opportunity && report.research_sources.market_opportunity.length > 0 && (
+              <MarketEvidencePanel sources={report.research_sources.market_opportunity} />
+            )}
 
             {/* Sources list */}
             {report.market?.sources && report.market.sources.length > 0 && (
@@ -453,6 +659,98 @@ export default function AnalysisPage() {
         {activeTab === "founder" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
             {report.founder_feedback && <FounderFeedback feedback={report.founder_feedback} />}
+
+            {/* Adversarial Risk Analysis */}
+            {report.challenges && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+                {/* Failure Modes */}
+                {report.challenges.why_it_might_fail && report.challenges.why_it_might_fail.length > 0 && (
+                  <div className="glass-card" style={{ padding: "28px" }}>
+                    <div style={{ marginBottom: "20px" }}>
+                      <p className="section-label" style={{ marginBottom: "6px" }}>Adversarial VC Analysis</p>
+                      <h3 style={{ fontSize: "18px", fontWeight: 700, fontFamily: "'Space Grotesk', sans-serif" }}>
+                        Why This Could Fail
+                      </h3>
+                      <p style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "4px" }}>
+                        Specific failure modes — each with a concrete mitigation playbook.
+                      </p>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                      {report.challenges.why_it_might_fail.map((fm, i) => (
+                        <div key={i} style={{
+                          border: "1px solid rgba(244,63,94,0.15)",
+                          borderLeft: "3px solid rgba(244,63,94,0.5)",
+                          borderRadius: "12px",
+                          padding: "18px 20px",
+                          background: "rgba(244,63,94,0.02)",
+                          display: "flex", flexDirection: "column", gap: "12px",
+                        }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                            <span style={{ fontSize: "16px" }}>⚠️</span>
+                            <h4 style={{ fontSize: "14px", fontWeight: 700, color: "#fb7185", margin: 0, fontFamily: "'Space Grotesk', sans-serif" }}>
+                              {fm.title}
+                            </h4>
+                          </div>
+                          <p style={{ fontSize: "13px", color: "var(--text-secondary)", lineHeight: "1.6", margin: 0 }}>
+                            {fm.description}
+                          </p>
+                          <div style={{
+                            background: "rgba(16,185,129,0.04)",
+                            border: "1px solid rgba(16,185,129,0.15)",
+                            borderRadius: "8px", padding: "12px 14px",
+                          }}>
+                            <span style={{ fontSize: "10px", fontWeight: 700, color: "var(--accent-emerald)", display: "block", marginBottom: "4px", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                              ✓ Mitigation Strategy
+                            </span>
+                            <p style={{ fontSize: "12px", color: "var(--text-secondary)", lineHeight: "1.5", margin: 0 }}>
+                              {fm.mitigation}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Bottlenecks & Red Flags */}
+                {((report.challenges.critical_bottlenecks && report.challenges.critical_bottlenecks.length > 0) ||
+                  (report.challenges.red_flags && report.challenges.red_flags.length > 0)) && (
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }} className="grid-2">
+                    {report.challenges.critical_bottlenecks && report.challenges.critical_bottlenecks.length > 0 && (
+                      <div className="glass-card" style={{ padding: "24px", border: "1px solid rgba(245,158,11,0.2)" }}>
+                        <h4 style={{ fontSize: "13px", fontWeight: 700, color: "var(--accent-amber)", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px" }}>
+                          🚧 Critical Bottlenecks
+                        </h4>
+                        <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "10px" }}>
+                          {report.challenges.critical_bottlenecks.map((b, i) => (
+                            <li key={i} style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
+                              <span style={{ color: "var(--accent-amber)", flexShrink: 0, fontWeight: "bold" }}>→</span>
+                              <span style={{ fontSize: "13px", color: "var(--text-secondary)", lineHeight: "1.5" }}>{b}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {report.challenges.red_flags && report.challenges.red_flags.length > 0 && (
+                      <div className="glass-card" style={{ padding: "24px", border: "1px solid rgba(244,63,94,0.2)" }}>
+                        <h4 style={{ fontSize: "13px", fontWeight: 700, color: "#fb7185", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px" }}>
+                          🚩 VC Red Flags
+                        </h4>
+                        <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "10px" }}>
+                          {report.challenges.red_flags.map((flag, i) => (
+                            <li key={i} style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
+                              <span style={{ color: "#fb7185", flexShrink: 0, fontWeight: "bold" }}>⚑</span>
+                              <span style={{ fontSize: "13px", color: "var(--text-secondary)", lineHeight: "1.5" }}>{flag}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             {report.roadmap && <RoadmapTimeline roadmap={report.roadmap} />}
           </div>
         )}

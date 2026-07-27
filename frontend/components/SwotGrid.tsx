@@ -82,24 +82,30 @@ export default function SwotGrid({ swot }: { swot: SwotResult }) {
               </span>
             </div>
             <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "8px" }}>
-              {swot[key].map((item, i) => (
-                <li key={i} style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
-                  <span style={{
-                    width: 6, height: 6,
-                    borderRadius: "50%",
-                    background: dot,
-                    flexShrink: 0,
-                    marginTop: "6px",
-                  }} />
-                  <span style={{
-                    fontSize: "13px",
-                    color: "var(--text-secondary)",
-                    lineHeight: 1.5,
-                  }}>
-                    {item}
-                  </span>
-                </li>
-              ))}
+              {swot[key].map((item, i) => {
+                // Handle both plain string and {point, evidence} object formats
+                const text = typeof item === "string" ? item : (item as any)?.point ?? (item as any)?.value ?? String(item);
+                const evidence = typeof item === "object" ? (item as any)?.evidence : null;
+                return (
+                  <li key={i} style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
+                    <span style={{
+                      width: 6, height: 6,
+                      borderRadius: "50%",
+                      background: dot,
+                      flexShrink: 0,
+                      marginTop: "6px",
+                    }} />
+                    <span style={{ fontSize: "13px", color: "var(--text-secondary)", lineHeight: 1.5 }}>
+                      {text}
+                      {evidence && (
+                        <span style={{ display: "block", fontSize: "11px", color: "var(--text-muted)", marginTop: "2px", fontStyle: "italic" }}>
+                          → {evidence}
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ))}

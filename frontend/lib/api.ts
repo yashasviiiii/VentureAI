@@ -26,3 +26,20 @@ export async function getAnalysis(id: string): Promise<{ status: string; result?
 export function getStreamUrl(id: string): string {
   return `${API_BASE}/api/analyze/${id}/stream`;
 }
+
+export interface AnalysisSummary {
+  id: string;
+  mode: "url" | "idea";
+  startup_name: string | null;
+  status: "running" | "complete" | "error";
+  created_at: string;
+  overall_score: number | null;
+  industry: string | null;
+}
+
+export async function getAnalyses(limit = 20, offset = 0): Promise<{ items: AnalysisSummary[]; total: number }> {
+  const res = await fetch(`${API_BASE}/api/analyses?limit=${limit}&offset=${offset}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+

@@ -1,3 +1,5 @@
+"use client";
+import { useRouter } from "next/navigation";
 import InputForm from "@/components/InputForm";
 
 const AGENT_HIGHLIGHTS = [
@@ -10,6 +12,7 @@ const AGENT_HIGHLIGHTS = [
 ];
 
 export default function Home() {
+  const router = useRouter();
   return (
     <div style={{
       minHeight: "100vh",
@@ -41,9 +44,17 @@ export default function Home() {
             VentureLens AI
           </span>
         </div>
-        <div style={{ display: "flex", gap: "16px" }}>
+        <div style={{ display: "flex", gap: "12px" }}>
+          <button
+            className="btn-ghost"
+            onClick={() => router.push("/history")}
+            id="nav-history-btn"
+            style={{ display: "flex", alignItems: "center", gap: "6px" }}
+          >
+            <span>🗂️</span><span>History</span>
+          </button>
           <a
-            href="https://github.com"
+            href="https://github.com/yashasviiiii/VentureAI"
             target="_blank"
             rel="noreferrer"
             className="btn-ghost"

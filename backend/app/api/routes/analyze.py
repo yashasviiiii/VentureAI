@@ -110,6 +110,7 @@ def _assemble_report(analysis_id: str, state: AgentState) -> dict:
         "pitch_deck": state.get("pitch_deck"),
         "roadmap": state.get("roadmap"),
         "founder_feedback": state.get("founder_feedback"),
+        "research_sources": state.get("research_sources"),
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -223,6 +224,43 @@ async def stream_analysis(analysis_id: str, db: AsyncSession = Depends(get_db)):
             _event_queues.pop(analysis_id, None)
 
     return EventSourceResponse(event_generator())
+
+
+@router.get("/analyses")
+async def list_analyses(
+    limit: int = 20,
+    offset: int = 0,
+    db: AsyncSession = Depends(get_db),
+):
+    """Return a paginated list of past analyses (newest first)."""
+    from sqlalchemy import desc
+
+    result = await db.execute(
+        select(Analysis)
+        .order_by(desc(Analysis.created_at))
+        .limit(limit)
+        .offset(offset)
+    )
+    analyses = result.scalars().all()
+
+    items = []
+    for a in analyses:
+        overall_score = None
+        if a.result_json and isinstance(a.result_json, dict):
+            hs = a.result_json.get("health_score") or {}
+            overall_score = hs.get("overall_score")
+
+        items.append({
+            "id": a.id,
+            "mode": a.mode,
+            "startup_name": a.startup_name or a.result_json.get("startup_name") if a.result_json else a.startup_name,
+            "status": a.status,
+            "created_at": a.created_at.isoformat(),
+            "overall_score": overall_score,
+            "industry": (a.result_json or {}).get("industry", {}).get("category") if a.result_json else None,
+        })
+
+    return {"items": items, "total": len(items), "offset": offset, "limit": limit}
 
 
 @router.get("/analyze/{analysis_id}")

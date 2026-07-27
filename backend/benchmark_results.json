@@ -1,0 +1,132 @@
+[
+  {
+    "name": "AI Hiring Tool",
+    "total_time_s": 203.6,
+    "num_progress_events": 10,
+    "competitors_found": 4,
+    "health_score": 84,
+    "swot_items": 16,
+    "pitch_slides": 7,
+    "roadmap_phases": 3,
+    "tam": "$3.67 Billion by 2033",
+    "investment_rec": "Buy",
+    "agents_fired": 10,
+    "progress_events": [
+      {
+        "agent": "idea_prep",
+        "message": "\u2705 Idea analysis ready, starting agent pipeline...",
+        "elapsed_s": 10.03
+      },
+      {
+        "agent": "industry_classifier",
+        "message": "\u2705 Industry identified: HRTech",
+        "elapsed_s": 15.66
+      },
+      {
+        "agent": "business_model",
+        "message": "\u2705 Business model: Subscription / B2B",
+        "elapsed_s": 23.96
+      },
+      {
+        "agent": "competitor_discovery",
+        "message": "\u2705 Identified 4 competitors",
+        "elapsed_s": 72.49
+      },
+      {
+        "agent": "market_opportunity",
+        "message": "\u2705 Market sized: TAM $3.67 Billion by 2033, Growth 15.1% CAGR (2023-2033)",
+        "elapsed_s": 99.96
+      },
+      {
+        "agent": "swot",
+        "message": "\u2705 SWOT analysis complete",
+        "elapsed_s": 119.49
+      },
+      {
+        "agent": "investor",
+        "message": "\u2705 Investor memo complete \u2014 Recommendation: Buy",
+        "elapsed_s": 143.15
+      },
+      {
+        "agent": "challenge_analyst",
+        "message": "\u2705 Adversarial risk analysis complete",
+        "elapsed_s": 166.83
+      },
+      {
+        "agent": "score_calculator",
+        "message": "\u2705 Health score: 84/100",
+        "elapsed_s": 182.98
+      },
+      {
+        "agent": "report_generator",
+        "message": "\ud83d\udcdd Generating pitch deck and founder roadmap...",
+        "elapsed_s": 203.56
+      }
+    ]
+  },
+  {
+    "name": "Micro SaaS Analytics",
+    "total_time_s": 225.9,
+    "num_progress_events": 10,
+    "competitors_found": 4,
+    "health_score": 82,
+    "swot_items": 16,
+    "pitch_slides": 7,
+    "roadmap_phases": 3,
+    "tam": "$315.59 billion globally in 2025",
+    "investment_rec": "Buy",
+    "agents_fired": 10,
+    "progress_events": [
+      {
+        "agent": "idea_prep",
+        "message": "\u2705 Idea analysis ready, starting agent pipeline...",
+        "elapsed_s": 8.08
+      },
+      {
+        "agent": "industry_classifier",
+        "message": "\u2705 Industry identified: SaaS",
+        "elapsed_s": 13.13
+      },
+      {
+        "agent": "business_model",
+        "message": "\u2705 Business model: Subscription / B2B",
+        "elapsed_s": 22.89
+      },
+      {
+        "agent": "competitor_discovery",
+        "message": "\u2705 Identified 4 competitors",
+        "elapsed_s": 64.15
+      },
+      {
+        "agent": "market_opportunity",
+        "message": "\u2705 Market sized: TAM $315.59 billion globally in 2025, Growth 14.23% CAGR from 2025 to 2032",
+        "elapsed_s": 97.74
+      },
+      {
+        "agent": "swot",
+        "message": "\u2705 SWOT analysis complete",
+        "elapsed_s": 120.88
+      },
+      {
+        "agent": "investor",
+        "message": "\u2705 Investor memo complete \u2014 Recommendation: Buy",
+        "elapsed_s": 146.38
+      },
+      {
+        "agent": "challenge_analyst",
+        "message": "\u2705 Adversarial risk analysis complete",
+        "elapsed_s": 169.93
+      },
+      {
+        "agent": "score_calculator",
+        "message": "\u2705 Health score: 82/100",
+        "elapsed_s": 187.59
+      },
+      {
+        "agent": "report_generator",
+        "message": "\u2705 Report generation complete \u2014 all sections ready",
+        "elapsed_s": 225.84
+      }
+    ]
+  }
+]

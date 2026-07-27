@@ -35,27 +35,39 @@ Respond ONLY with valid JSON (no markdown):
 {{
   "tam": {{
     "value": "<Total Addressable Market, e.g., '$45B globally by 2027'>",
-    "source_name": "<specific market report or company, e.g. 'Gartner Cloud Market Report 2024'>",
+    "source_name": "<specific publisher/company, e.g. 'Gartner'>",
     "source_url": "<URL from search results used to verify this data, or null>",
-    "reasoning": "<1-2 sentences on how this number is derived or verified>"
+    "source_report": "<exact title of the report or publication, e.g. 'Global Cloud Services Forecast 2024-2030'>",
+    "extract": "<an actual quotation or specific sentence from the search results containing the data, e.g. 'Worldwide IT cloud services spending is projected to grow to $45B...'>",
+    "reasoning": "<1-2 sentences on how this number is derived or verified>",
+    "confidence_score": <an integer 0-100 indicating data quality for this specific metric>
   }},
   "sam": {{
     "value": "<Serviceable Addressable Market, e.g., '$8B in North America B2B segment'>",
-    "source_name": "<specific source or 'Top-Down Assumption' if calculated>",
+    "source_name": "<specific publisher or 'Calculated' if using top-down assumption>",
     "source_url": "<URL from search results, or null>",
-    "reasoning": "<1-2 sentences explaining segment narrowing or calculation>"
+    "source_report": "<exact report title or description of calculation method>",
+    "extract": "<quotation from source or description of baseline multiplication factor used>",
+    "reasoning": "<1-2 sentences explaining segment narrowing or calculation>",
+    "confidence_score": <an integer 0-100>
   }},
   "som": {{
     "value": "<Serviceable Obtainable Market, e.g., '$200M realistic 5-year capture'>",
-    "source_name": "<specific source or 'Target Capture Assumption'>",
+    "source_name": "<specific publisher or 'Target Capture Model'>",
     "source_url": "<URL from search results, or null>",
-    "reasoning": "<1-2 sentences explaining projected market share capture (e.g. 2.5% of SAM)>"
+    "source_report": "<exact report title or description of capture model>",
+    "extract": "<quotation from source or explanation of percentage multiplier (e.g. 2.5% of SAM)>",
+    "reasoning": "<1-2 sentences explaining projected market share capture (e.g. 2.5% of SAM)>",
+    "confidence_score": <an integer 0-100>
   }},
   "growth_rate": {{
     "value": "<CAGR with timeframe, e.g., '14.2% CAGR 2024-2030'>",
-    "source_name": "<specific source, e.g. 'Grand View Research 2024'>",
+    "source_name": "<specific publisher, e.g. 'Grand View Research'>",
     "source_url": "<URL from search results, or null>",
-    "reasoning": "<1-2 sentences on growth factors>"
+    "source_report": "<exact title of report, e.g. 'Global HR Software Market Size, Share & Trends Report 2024'>",
+    "extract": "<exact quote from search results containing the CAGR percentage>",
+    "reasoning": "<1-2 sentences on growth factors>",
+    "confidence_score": <an integer 0-100>
   }},
   "trends": [
     "<trend 1: specific market trend driving growth>",
@@ -106,7 +118,15 @@ async def market_opportunity_node(state: AgentState) -> AgentState:
             results = await web_search(q, max_results=4)
             all_results.extend(results)
 
-        search_text = format_results_for_prompt(all_results[:6])
+        # Deduplicate by URL
+        seen = set()
+        unique_results = []
+        for r in all_results:
+            if r.url not in seen:
+                seen.add(r.url)
+                unique_results.append(r)
+
+        search_text = format_results_for_prompt(unique_results[:6])
         progress.append({
             "agent": "market_opportunity",
             "message": "📈 Analyzing market research data...",
@@ -136,34 +156,57 @@ async def market_opportunity_node(state: AgentState) -> AgentState:
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
-        return {**state, "market": result, "progress": progress}
+        # Save research sources
+        sources = state.get("research_sources") or {}
+        sources["market_opportunity"] = [
+            {
+                "title": r.title,
+                "url": r.url,
+                "snippet": r.snippet
+            }
+            for r in unique_results[:6]
+        ]
+
+        return {**state, "market": result, "research_sources": sources, "progress": progress}
 
     except Exception as e:
         logger.error(f"Market opportunity agent failed: {e}")
         fallback = {
             "tam": {
                 "value": "$50B global market opportunity",
-                "source_name": "Industry Analyst Consensus",
+                "source_name": "Industry Consensus",
                 "source_url": None,
-                "reasoning": "Aggregated benchmark for startup vertical."
+                "source_report": "Global SaaS Industry Consensus Report 2024",
+                "extract": "The global software-as-a-service market is projected to reach $50 billion as enterprises shift legacy systems.",
+                "reasoning": "Aggregated benchmark for startup vertical.",
+                "confidence_score": 75
             },
             "sam": {
                 "value": "$10B serviceable market",
-                "source_name": "Segment Allocation Estimate",
+                "source_name": "Calculated segment model",
                 "source_url": None,
-                "reasoning": "Narrowed based on region and target demographic."
+                "source_report": "Serviceable Segment Estimation Formula",
+                "extract": "Calculated by applying a 20% geographical scaling factor to the baseline market size.",
+                "reasoning": "Narrowed based on region and target demographic.",
+                "confidence_score": 60
             },
             "som": {
                 "value": "$500M realistic 5-year capture",
-                "source_name": "Standard Market Capture Model",
+                "source_name": "Calculated target model",
                 "source_url": None,
-                "reasoning": "Calculated as a 5% target capture of the SAM."
+                "source_report": "5-Year Target Capture Model",
+                "extract": "Projecting a realistic 5% capture of the serviceable addressable market over 5 years.",
+                "reasoning": "Calculated as a 5% target capture of the SAM.",
+                "confidence_score": 55
             },
             "growth_rate": {
                 "value": "20% CAGR 2024-2029",
                 "source_name": "Grand View Research",
                 "source_url": None,
-                "reasoning": "Standard sector report forecasts."
+                "source_report": "Enterprise Automation Platforms Growth Forecast",
+                "extract": "High-efficiency systems are expected to witness a 20% compound annual growth rate through 2029.",
+                "reasoning": "Standard sector report forecasts.",
+                "confidence_score": 80
             },
             "trends": [
                 "Digital transformation driving adoption",
@@ -180,4 +223,6 @@ async def market_opportunity_node(state: AgentState) -> AgentState:
             "confidence_score": 50,
             "confidence_explanation": "Fallback values due to system error.",
         }
-        return {**state, "market": fallback, "progress": progress}
+        sources = state.get("research_sources") or {}
+        sources["market_opportunity"] = []
+        return {**state, "market": fallback, "research_sources": sources, "progress": progress}

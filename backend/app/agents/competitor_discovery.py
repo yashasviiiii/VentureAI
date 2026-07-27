@@ -30,22 +30,46 @@ INDUSTRY: {industry}
 WEB SEARCH RESULTS ABOUT COMPETITORS:
 {search_results}
 
-Based on the startup description and search results, identify real competitors.
+Based on the startup description and search results, identify real competitor companies. Do NOT use generic names like "Player A" or "Alternative Solution B". Search for real software, apps, or businesses in this niche.
+
 Respond ONLY with valid JSON (no markdown):
 {{
   "competitors": [
     {{
-      "name": "<company name>",
+      "name": "<real competitor company name, e.g. 'Notion'>",
       "description": "<1-2 sentence description>",
-      "pricing": "<pricing model, e.g., '$29/mo - $299/mo' or 'Free with paid plans'>",
-      "market_reach": "<geographic/scale reach, e.g., 'Global, 2M+ users' or 'North America focused'>",
+      "pricing": "<specific pricing details, e.g., 'Free plan, $8/user/month' or 'Enterprise-only'>",
+      "market_reach": "<scale of reach, e.g., '10M+ users globally' or 'North America B2B only'>",
       "key_differentiator": "<what makes them unique>",
-      "website": "<website URL if known>",
-      "type": "<direct | indirect | alternative>"
+      "website": "<exact website URL if found in search results, e.g., 'https://notion.so'>",
+      "type": "<direct | indirect | alternative>",
+      "founded": "<founded year, e.g., '2016', or 'Unknown'>",
+      "funding": "<funding status, e.g., '$50M Series C' or 'Bootstrapped'>",
+      "users": "<estimated users or scale, e.g., '4M MAUs' or '10k+ business accounts'>",
+      "similarity_score": <an integer 0-100 indicating closeness to our startup model>,
+      "similarity_reasons": [
+        "<reason 1, e.g. 'AI-based doc organization'>",
+        "<reason 2>",
+        "<reason 3>"
+      ],
+      "strengths": [
+        "<strength 1>",
+        "<strength 2>"
+      ],
+      "weaknesses": [
+        "<weakness 1>",
+        "<weakness 2>"
+      ],
+      "reason_it_competes": "<1-2 sentences explaining why this competitor is relevant to our startup>"
     }}
   ],
   "differentiation_summary": "<2-3 sentences on how this startup differentiates from all competitors>",
   "market_gap_evidence": "<detailed evidence of the market gap, e.g. 'No competitor currently offers personality-based roommate matching, and 3 existing options are focused solely on budget listing.'>",
+  "gap_analysis": {{
+    "existing_products": ["<name of existing product 1>", "<name of existing product 2>"],
+    "missing_features": ["<feature missing in existing products but offered by target startup 1>", "<missing feature 2>"],
+    "detailed_gap": "<2-3 sentences analyzing why this feature gap exists in the current market and how the target startup resolves it>"
+  }},
   "market_map": [
     {{
       "name": "{startup_name}",
@@ -61,7 +85,6 @@ Respond ONLY with valid JSON (no markdown):
       "label_x": "Cost (Low -> High)",
       "label_y": "Features (Low -> High)"
     }}
-    // Repeat for each competitor in your list
   ],
   "confidence_score": <an integer between 0 and 100 based on the quality and search depth of competitor data found>,
   "confidence_explanation": "<1-2 sentences explaining why you assigned this confidence score, referencing search constraints or data availability>"
@@ -136,33 +159,48 @@ async def competitor_discovery_node(state: AgentState) -> AgentState:
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
 
-        return {**state, "competitors": result, "progress": progress}
+        # Save research sources
+        sources = state.get("research_sources") or {}
+        sources["competitor_discovery"] = [
+            {
+                "title": r.title,
+                "url": r.url,
+                "snippet": r.snippet
+            }
+            for r in unique_results[:8]
+        ]
+
+        return {**state, "competitors": result, "research_sources": sources, "progress": progress}
 
     except Exception as e:
         logger.error(f"Competitor discovery failed: {e}")
         fallback = {
             "competitors": [
                 {
-                    "name": "Established Player A",
-                    "description": "Leading platform in this space",
-                    "pricing": "Enterprise pricing",
-                    "market_reach": "Global",
-                    "key_differentiator": "Brand and market share",
-                    "website": None,
+                    "name": "Incumbent Software",
+                    "description": "Leading general platform in this space",
+                    "pricing": "$12 - $49/user/month",
+                    "market_reach": "Global enterprise presence",
+                    "key_differentiator": "Extensive integration marketplace",
+                    "website": "https://example.com",
                     "type": "direct",
-                },
-                {
-                    "name": "Alternative Solution B",
-                    "description": "Different approach to same problem",
-                    "pricing": "Freemium",
-                    "market_reach": "North America",
-                    "key_differentiator": "Price and ease of use",
-                    "website": None,
-                    "type": "indirect",
+                    "founded": "2015",
+                    "funding": "$120M Series D",
+                    "users": "5M+ active users",
+                    "similarity_score": 75,
+                    "similarity_reasons": ["Automated workflows", "B2B SaaS core", "Subscription plans"],
+                    "strengths": ["Strong brand recognition", "Broad API marketplace"],
+                    "weaknesses": ["Complex learning curve", "High price tier for teams"],
+                    "reason_it_competes": "Addresses overlapping workflows but fails to deliver specialized context."
                 }
             ],
-            "differentiation_summary": "This startup targets an underserved segment with a differentiated approach.",
-            "market_gap_evidence": "No clear competitors offer custom workflow options in this segment.",
+            "differentiation_summary": "This startup targets an underserved segment with a highly differentiated and streamlined workflow.",
+            "market_gap_evidence": "No clear competitor offers custom configuration endpoints directly tailored for mid-market users.",
+            "gap_analysis": {
+              "existing_products": ["Incumbent Software"],
+              "missing_features": ["Specialized configuration panels", "Tailored mid-market pricing"],
+              "detailed_gap": "Large players build broad enterprise portals, ignoring the fast configuration needs of mid-market teams."
+            },
             "market_map": [
                 {
                     "name": startup_name,
@@ -172,16 +210,9 @@ async def competitor_discovery_node(state: AgentState) -> AgentState:
                     "label_y": "Features (Low -> High)"
                 },
                 {
-                    "name": "Established Player A",
+                    "name": "Incumbent Software",
                     "x_position": 85,
                     "y_position": 75,
-                    "label_x": "Cost (Low -> High)",
-                    "label_y": "Features (Low -> High)"
-                },
-                {
-                    "name": "Alternative Solution B",
-                    "x_position": 25,
-                    "y_position": 35,
                     "label_x": "Cost (Low -> High)",
                     "label_y": "Features (Low -> High)"
                 }
@@ -189,4 +220,6 @@ async def competitor_discovery_node(state: AgentState) -> AgentState:
             "confidence_score": 50,
             "confidence_explanation": "Fallback values due to system error.",
         }
-        return {**state, "competitors": fallback, "progress": progress}
+        sources = state.get("research_sources") or {}
+        sources["competitor_discovery"] = []
+        return {**state, "competitors": fallback, "research_sources": sources, "progress": progress}

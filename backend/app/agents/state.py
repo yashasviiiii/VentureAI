@@ -28,6 +28,7 @@ class AgentState(TypedDict):
     pitch_deck: Optional[dict]
     roadmap: Optional[list]
     founder_feedback: Optional[dict]
+    research_sources: Optional[dict]   # {agent_name: [{title, url, snippet}]}
 
     # Streaming progress
     progress: List[dict]               # [{agent, message, timestamp}]
